@@ -224,7 +224,7 @@
           </section>
 
           <section class="settings-panel hidden" data-settings-panel="appearance">
-            <div class="settings-section-heading"><h3>Aparência</h3><p>Personalize a apresentação do Promptly neste dispositivo.</p></div>
+            <div class="settings-section-heading"><h3>Aparência</h3><p>Personalize cores, tipografia e espaçamento do Promptly neste dispositivo.</p></div>
             <div class="settings-row">
               <div class="settings-row-copy"><strong>Tema</strong><span>Escolha o esquema de cores da interface.</span></div>
               <select class="settings-select" id="settingTheme">
@@ -233,11 +233,57 @@
               </select>
             </div>
             <div class="settings-divider"></div>
+            <div class="settings-section-heading"><h3>Cor de destaque</h3><p>Altera botões principais, seleções, etiquetas e detalhes da interface.</p></div>
+            <div class="accent-options" id="accentOptions" role="group" aria-label="Paleta de cores">
+              <button type="button" class="accent-swatch" data-accent-preset="#a78bfa" aria-label="Roxo" title="Roxo"></button>
+              <button type="button" class="accent-swatch" data-accent-preset="#60a5fa" aria-label="Azul" title="Azul"></button>
+              <button type="button" class="accent-swatch" data-accent-preset="#34d399" aria-label="Verde" title="Verde"></button>
+              <button type="button" class="accent-swatch" data-accent-preset="#fb7185" aria-label="Rosa" title="Rosa"></button>
+              <button type="button" class="accent-swatch" data-accent-preset="#fbbf24" aria-label="Âmbar" title="Âmbar"></button>
+              <button type="button" class="accent-swatch" data-accent-preset="#22d3ee" aria-label="Ciano" title="Ciano"></button>
+              <label class="accent-custom-control" for="settingAccentColor"><span>Personalizada</span><input type="color" id="settingAccentColor" aria-label="Escolher cor personalizada"></label>
+            </div>
+            <div class="settings-divider"></div>
+            <div class="settings-section-heading"><h3>Tipografia</h3><p>Escolha a família de fontes e o tamanho dos textos.</p></div>
+            <div class="settings-row">
+              <div class="settings-row-copy"><strong>Família da fonte</strong><span>Aplicada aos menus, cartões e textos.</span></div>
+              <select class="settings-select" id="settingFontFamily">
+                <option value="system">Sistema</option>
+                <option value="arial">Arial</option>
+                <option value="verdana">Verdana</option>
+                <option value="georgia">Georgia</option>
+                <option value="mono">Monoespaçada</option>
+              </select>
+            </div>
+            <div class="settings-row settings-range-row">
+              <label class="settings-row-copy" for="settingFontSize"><strong>Tamanho da fonte</strong><span>De 12 px (menor) a 18 px (maior).</span></label>
+              <div class="settings-range-control"><input type="range" id="settingFontSize" min="12" max="18" step="1"><output id="settingsFontSizeValue" for="settingFontSize">14 px</output></div>
+            </div>
+            <div class="settings-divider"></div>
+            <div class="settings-section-heading"><h3>Layout e leitura</h3><p>Ajuste densidade, contraste e formato dos cartões.</p></div>
             <label class="settings-row settings-toggle-row">
               <span class="settings-row-copy"><strong>Modo compacto</strong><span>Reduz espaçamentos para mostrar mais conteúdo na tela.</span></span>
               <input class="settings-switch" type="checkbox" id="settingCompact">
             </label>
-            <div class="settings-divider"></div>
+            <div class="settings-row">
+              <div class="settings-row-copy"><strong>Cantos dos cartões</strong><span>Escolha o acabamento dos painéis e cartões.</span></div>
+              <select class="settings-select" id="settingCornerStyle">
+                <option value="rounded">Arredondados</option>
+                <option value="soft">Levemente arredondados</option>
+                <option value="square">Retos</option>
+              </select>
+            </div>
+            <div class="settings-row">
+              <div class="settings-row-copy"><strong>Espaçamento do texto</strong><span>Melhora a leitura de prompts mais longos.</span></div>
+              <select class="settings-select" id="settingLineSpacing">
+                <option value="normal">Normal</option>
+                <option value="relaxed">Amplo</option>
+              </select>
+            </div>
+            <label class="settings-row settings-toggle-row">
+              <span class="settings-row-copy"><strong>Alto contraste</strong><span>Deixa textos, bordas e controles mais destacados.</span></span>
+              <input class="settings-switch" type="checkbox" id="settingHighContrast">
+            </label>
             <label class="settings-row settings-toggle-row">
               <span class="settings-row-copy"><strong>Reduzir animações</strong><span>Minimiza transições e movimentos da interface.</span></span>
               <input class="settings-switch" type="checkbox" id="settingReduceMotion">
@@ -290,7 +336,7 @@
             <div class="settings-section-heading"><h3>Promptly</h3><p>Seu organizador pessoal de projetos e prompts.</p></div>
             <div class="settings-about-card">
               <div class="brand-mark" aria-hidden="true"><span></span><span></span><span></span></div>
-              <div><strong>Promptly</strong><span>Versão <span id="settingsAppVersion">1.3.0</span> · Aplicativo local</span></div>
+              <div><strong>Promptly</strong><span>Versão <span id="settingsAppVersion">1.5.0</span> · Aplicativo local</span></div>
             </div>
             <div class="settings-divider"></div>
             <div class="settings-row"><div class="settings-row-copy"><strong>Conexão</strong><span id="settingsNetworkStatus">Verificando…</span></div><span class="settings-status-pill" id="settingsNetworkPill">—</span></div>

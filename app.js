@@ -6,18 +6,31 @@
   const WORKSPACE_KEY = "workspace";
   const SETTINGS_KEY = "settings";
   const BACKUP_FILE = "prompts-workspace.json";
-  const APP_VERSION = "1.3.0";
+  const APP_VERSION = "1.5.0";
   const DEFAULT_SETTINGS = {
     directoryHandle: null,
     returnToLastProject: true,
     lastProjectId: null,
     theme: "dark",
+    accentColor: "#a78bfa",
+    fontFamily: "system",
+    fontSize: 14,
     compact: false,
+    cornerStyle: "rounded",
+    lineSpacing: "normal",
+    highContrast: false,
     reduceMotion: false,
     projectSort: "recent",
     confirmDelete: true,
     autoBackup: true,
     backupFileName: BACKUP_FILE
+  };
+  const FONT_STACKS = {
+    system: 'Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
+    arial: 'Arial, Helvetica, sans-serif',
+    verdana: 'Verdana, Geneva, sans-serif',
+    georgia: 'Georgia, "Times New Roman", serif',
+    mono: 'ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace'
   };
   const PROJECT_COLORS = ["#a58cf4", "#68c9b5", "#e7b66c", "#e78f9b", "#77a9e8", "#c18edb"];
   const $ = (selector) => document.querySelector(selector);
@@ -55,7 +68,11 @@
     settingsModal: $("#settingsModal"), settingsSaveStatus: $("#settingsSaveStatus"),
     settingProjectSort: $("#settingProjectSort"), settingConfirmDelete: $("#settingConfirmDelete"),
     settingReturnToLastProject: $("#settingReturnToLastProject"),
-    settingTheme: $("#settingTheme"), settingCompact: $("#settingCompact"),
+    settingTheme: $("#settingTheme"), settingAccentColor: $("#settingAccentColor"),
+    settingFontFamily: $("#settingFontFamily"), settingFontSize: $("#settingFontSize"),
+    settingsFontSizeValue: $("#settingsFontSizeValue"), settingCompact: $("#settingCompact"),
+    settingCornerStyle: $("#settingCornerStyle"), settingLineSpacing: $("#settingLineSpacing"),
+    settingHighContrast: $("#settingHighContrast"),
     settingReduceMotion: $("#settingReduceMotion"), settingAutoBackup: $("#settingAutoBackup"),
     settingBackupFileName: $("#settingBackupFileName"), settingsProjectCount: $("#settingsProjectCount"),
     settingsPromptCount: $("#settingsPromptCount"), settingsBackupSize: $("#settingsBackupSize"),
@@ -111,6 +128,11 @@
     }
   }
 
+  function sanitizeHexColor(value) {
+    const color = String(value || DEFAULT_SETTINGS.accentColor).trim();
+    return /^#[0-9a-fA-F]{6}$/.test(color) ? color.toLowerCase() : DEFAULT_SETTINGS.accentColor;
+  }
+
   function normalizeSettings(value = {}) {
     const merged = { ...DEFAULT_SETTINGS, ...(value || {}) };
     const allowed = {
@@ -123,6 +145,12 @@
     merged.directoryHandle = value?.directoryHandle || null;
     merged.returnToLastProject = merged.returnToLastProject !== false;
     merged.lastProjectId = merged.lastProjectId ? String(merged.lastProjectId) : null;
+    merged.accentColor = sanitizeHexColor(merged.accentColor);
+    if (!Object.prototype.hasOwnProperty.call(FONT_STACKS, merged.fontFamily)) merged.fontFamily = DEFAULT_SETTINGS.fontFamily;
+    merged.fontSize = Math.min(18, Math.max(12, Number.parseInt(merged.fontSize, 10) || DEFAULT_SETTINGS.fontSize));
+    if (!["rounded", "soft", "square"].includes(merged.cornerStyle)) merged.cornerStyle = DEFAULT_SETTINGS.cornerStyle;
+    if (!["normal", "relaxed"].includes(merged.lineSpacing)) merged.lineSpacing = DEFAULT_SETTINGS.lineSpacing;
+    merged.highContrast = Boolean(merged.highContrast);
     merged.compact = Boolean(merged.compact);
     merged.reduceMotion = Boolean(merged.reduceMotion);
     merged.confirmDelete = merged.confirmDelete !== false;
@@ -219,19 +247,48 @@
   }
 
   function applySettings() {
-    document.documentElement.dataset.theme = settings.theme;
-    document.documentElement.dataset.density = settings.compact ? "compact" : "comfortable";
-    document.documentElement.dataset.motion = settings.reduceMotion ? "reduced" : "normal";
+    const root = document.documentElement;
+    const accent = sanitizeHexColor(settings.accentColor);
+    const fontSize = Math.min(18, Math.max(12, Number(settings.fontSize) || 14));
+    root.dataset.theme = settings.theme;
+    root.dataset.density = settings.compact ? "compact" : "comfortable";
+    root.dataset.motion = settings.reduceMotion ? "reduced" : "normal";
+    root.dataset.contrast = settings.highContrast ? "high" : "normal";
+    root.dataset.corners = settings.cornerStyle;
+    root.dataset.lineSpacing = settings.lineSpacing;
+    root.style.setProperty("--user-accent", accent);
+    root.style.setProperty("--user-font", FONT_STACKS[settings.fontFamily] || FONT_STACKS.system);
+    root.style.setProperty("--user-font-size", fontSize + "px");
+    root.style.setProperty("--user-font-scale", (fontSize / 14).toFixed(3));
     const themeMeta = document.querySelector('meta[name="theme-color"]');
     if (themeMeta) themeMeta.content = settings.theme === "light" ? "#f3f5fa" : "#101827";
+
     if (el.settingProjectSort) el.settingProjectSort.value = settings.projectSort;
     if (el.settingConfirmDelete) el.settingConfirmDelete.checked = settings.confirmDelete;
     if (el.settingReturnToLastProject) el.settingReturnToLastProject.checked = settings.returnToLastProject;
     if (el.settingTheme) el.settingTheme.value = settings.theme;
+    if (el.settingAccentColor) el.settingAccentColor.value = accent;
+    if (el.settingFontFamily) el.settingFontFamily.value = settings.fontFamily;
+    if (el.settingFontSize) el.settingFontSize.value = String(fontSize);
+    if (el.settingsFontSizeValue) el.settingsFontSizeValue.textContent = fontSize + " px";
     if (el.settingCompact) el.settingCompact.checked = settings.compact;
+    if (el.settingCornerStyle) el.settingCornerStyle.value = settings.cornerStyle;
+    if (el.settingLineSpacing) el.settingLineSpacing.value = settings.lineSpacing;
+    if (el.settingHighContrast) el.settingHighContrast.checked = settings.highContrast;
     if (el.settingReduceMotion) el.settingReduceMotion.checked = settings.reduceMotion;
     if (el.settingAutoBackup) el.settingAutoBackup.checked = settings.autoBackup;
     if (el.settingBackupFileName) el.settingBackupFileName.value = settings.backupFileName;
+    updateAccentOptions();
+  }
+
+  function updateAccentOptions() {
+    document.querySelectorAll("[data-accent-preset]").forEach((button) => {
+      const presetColor = sanitizeHexColor(button.dataset.accentPreset);
+      const selected = presetColor === settings.accentColor;
+      button.style.setProperty("--swatch-color", presetColor);
+      button.classList.toggle("selected", selected);
+      button.setAttribute("aria-pressed", String(selected));
+    });
   }
 
   function sortedProjects() {
@@ -747,13 +804,34 @@
     el.settingsNetworkPill.classList.toggle("offline", !navigator.onLine);
   }
 
+  function previewFontSize() {
+    const size = Math.min(18, Math.max(12, Number.parseInt(el.settingFontSize.value, 10) || 14));
+    settings.fontSize = size;
+    document.documentElement.style.setProperty("--user-font-size", size + "px");
+    document.documentElement.style.setProperty("--user-font-scale", (size / 14).toFixed(3));
+    el.settingsFontSizeValue.textContent = size + " px";
+  }
+
+  function previewAccentColor() {
+    const color = sanitizeHexColor(el.settingAccentColor.value);
+    settings.accentColor = color;
+    document.documentElement.style.setProperty("--user-accent", color);
+    updateAccentOptions();
+  }
+
   async function handleSettingsChange() {
     const previousFileName = settings.backupFileName;
     settings.projectSort = el.settingProjectSort.value;
     settings.confirmDelete = el.settingConfirmDelete.checked;
     settings.returnToLastProject = el.settingReturnToLastProject.checked;
     settings.theme = el.settingTheme.value;
+    settings.accentColor = sanitizeHexColor(el.settingAccentColor.value);
+    settings.fontFamily = el.settingFontFamily.value;
+    settings.fontSize = Math.min(18, Math.max(12, Number.parseInt(el.settingFontSize.value, 10) || 14));
     settings.compact = el.settingCompact.checked;
+    settings.cornerStyle = el.settingCornerStyle.value;
+    settings.lineSpacing = el.settingLineSpacing.value;
+    settings.highContrast = el.settingHighContrast.checked;
     settings.reduceMotion = el.settingReduceMotion.checked;
     settings.autoBackup = el.settingAutoBackup.checked;
     settings.backupFileName = sanitizeBackupFileName(el.settingBackupFileName.value);
@@ -945,8 +1023,18 @@
     });
     [
       el.settingProjectSort, el.settingConfirmDelete, el.settingReturnToLastProject,
-      el.settingTheme, el.settingCompact, el.settingReduceMotion, el.settingAutoBackup
+      el.settingTheme, el.settingAccentColor, el.settingFontFamily, el.settingFontSize,
+      el.settingCompact, el.settingCornerStyle, el.settingLineSpacing, el.settingHighContrast,
+      el.settingReduceMotion, el.settingAutoBackup
     ].forEach((control) => control.addEventListener("change", handleSettingsChange));
+    el.settingFontSize.addEventListener("input", previewFontSize);
+    el.settingAccentColor.addEventListener("input", previewAccentColor);
+    $("#accentOptions").addEventListener("click", (event) => {
+      const button = event.target.closest("[data-accent-preset]");
+      if (!button) return;
+      el.settingAccentColor.value = sanitizeHexColor(button.dataset.accentPreset);
+      handleSettingsChange();
+    });
     el.settingBackupFileName.addEventListener("change", handleSettingsChange);
     el.settingBackupFileName.addEventListener("blur", () => {
       el.settingBackupFileName.value = sanitizeBackupFileName(el.settingBackupFileName.value);

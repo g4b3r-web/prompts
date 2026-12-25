@@ -46,7 +46,7 @@ Regra do repositório: toda tarefa que alterar arquivos deve terminar com valida
 O menu de configurações reúne preferências gerais, aparência, dados e backup, privacidade e informações do aplicativo. As preferências são salvas automaticamente no armazenamento local. Ao abrir um projeto pela lista inicial ou pela barra lateral, o Promptly registra qual foi o último projeto acessado para poder retomá-lo na próxima abertura.
 
 - Geral: ordenação dos projetos, confirmação de exclusões e opção (ativada por padrão) para reabrir automaticamente o último projeto acessado. A escolha é guardada nas preferências deste navegador e não altera o backup dos projetos.
-- Aparência: tema claro/escuro, densidade compacta e redução de animações.
+- Aparência: tema claro/escuro, seis cores de destaque e seletor de cor personalizada, família da fonte (sistema, Arial, Verdana, Georgia ou monoespaçada), tamanho de 12 a 18 px, densidade compacta, cantos dos cartões, espaçamento de leitura, alto contraste e redução de animações.
 - Dados e backup: métricas aproximadas de armazenamento, nome do arquivo, backup automático em pasta compatível e ações de importar/exportar/salvar.
 - Privacidade: opção de apagar projetos, prompts e preferências locais com confirmação em duas etapas. Arquivos externos baixados ou presentes em pastas não são removidos.
 - Sobre: estado da conexão e do cache offline. O atalho `Ctrl/⌘ + ,` abre as configurações.
