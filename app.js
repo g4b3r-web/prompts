@@ -6,9 +6,11 @@
   const WORKSPACE_KEY = "workspace";
   const SETTINGS_KEY = "settings";
   const BACKUP_FILE = "prompts-workspace.json";
-  const APP_VERSION = "1.2.0";
+  const APP_VERSION = "1.3.0";
   const DEFAULT_SETTINGS = {
     directoryHandle: null,
+    returnToLastProject: true,
+    lastProjectId: null,
     theme: "dark",
     compact: false,
     reduceMotion: false,
@@ -52,6 +54,7 @@
     importInput: $("#importInput"), toastContainer: $("#toastContainer"),
     settingsModal: $("#settingsModal"), settingsSaveStatus: $("#settingsSaveStatus"),
     settingProjectSort: $("#settingProjectSort"), settingConfirmDelete: $("#settingConfirmDelete"),
+    settingReturnToLastProject: $("#settingReturnToLastProject"),
     settingTheme: $("#settingTheme"), settingCompact: $("#settingCompact"),
     settingReduceMotion: $("#settingReduceMotion"), settingAutoBackup: $("#settingAutoBackup"),
     settingBackupFileName: $("#settingBackupFileName"), settingsProjectCount: $("#settingsProjectCount"),
@@ -118,6 +121,8 @@
       if (!values.includes(merged[key])) merged[key] = DEFAULT_SETTINGS[key];
     });
     merged.directoryHandle = value?.directoryHandle || null;
+    merged.returnToLastProject = merged.returnToLastProject !== false;
+    merged.lastProjectId = merged.lastProjectId ? String(merged.lastProjectId) : null;
     merged.compact = Boolean(merged.compact);
     merged.reduceMotion = Boolean(merged.reduceMotion);
     merged.confirmDelete = merged.confirmDelete !== false;
@@ -184,8 +189,11 @@
       console.warn(error);
     }
     settings = normalizeSettings(settings);
+    if (settings.lastProjectId && !workspace.projects.some((project) => project.id === settings.lastProjectId)) {
+      settings.lastProjectId = null;
+    }
     applySettings();
-    activeProjectId = null;
+    activeProjectId = settings.returnToLastProject ? settings.lastProjectId : null;
     render();
     updateFolderStatus();
     $("#settingsAppVersion").textContent = APP_VERSION;
@@ -198,6 +206,18 @@
     return workspace.projects.find((project) => project.id === activeProjectId) || null;
   }
 
+  function selectProject(projectId) {
+    const project = workspace.projects.find((item) => item.id === projectId);
+    if (!project) return;
+    activeProjectId = project.id;
+    activeFilter = "all";
+    searchTerm = "";
+    el.searchInput.value = "";
+    settings.lastProjectId = project.id;
+    saveSettings();
+    render();
+  }
+
   function applySettings() {
     document.documentElement.dataset.theme = settings.theme;
     document.documentElement.dataset.density = settings.compact ? "compact" : "comfortable";
@@ -206,6 +226,7 @@
     if (themeMeta) themeMeta.content = settings.theme === "light" ? "#f3f5fa" : "#101827";
     if (el.settingProjectSort) el.settingProjectSort.value = settings.projectSort;
     if (el.settingConfirmDelete) el.settingConfirmDelete.checked = settings.confirmDelete;
+    if (el.settingReturnToLastProject) el.settingReturnToLastProject.checked = settings.returnToLastProject;
     if (el.settingTheme) el.settingTheme.value = settings.theme;
     if (el.settingCompact) el.settingCompact.checked = settings.compact;
     if (el.settingReduceMotion) el.settingReduceMotion.checked = settings.reduceMotion;
@@ -483,6 +504,10 @@
     if (settings.confirmDelete && !confirm('Excluir o projeto "' + project.name + '" e todos os seus prompts?')) return;
     workspace.projects = workspace.projects.filter((item) => item.id !== project.id);
     activeProjectId = null;
+    if (settings.lastProjectId === project.id) {
+      settings.lastProjectId = null;
+      await saveSettings();
+    }
     activeFilter = "all";
     await persist();
     render();
@@ -506,10 +531,7 @@
         toast("Não foi possível copiar automaticamente.", "error");
       }
     } else if (action === "edit") {
-      activeProjectId = project.id;
-      searchTerm = "";
-      el.searchInput.value = "";
-      render();
+      selectProject(project.id);
       openPromptModal(prompt);
     } else if (action === "delete") {
       if (settings.confirmDelete && !confirm('Excluir o prompt "' + prompt.title + '"?')) return;
@@ -572,6 +594,10 @@
       if (!replace) return;
       workspace = parsed;
       activeProjectId = null;
+      if (settings.lastProjectId && !workspace.projects.some((project) => project.id === settings.lastProjectId)) {
+        settings.lastProjectId = null;
+        await saveSettings();
+      }
       activeFilter = "all";
       await persist();
       render();
@@ -725,6 +751,7 @@
     const previousFileName = settings.backupFileName;
     settings.projectSort = el.settingProjectSort.value;
     settings.confirmDelete = el.settingConfirmDelete.checked;
+    settings.returnToLastProject = el.settingReturnToLastProject.checked;
     settings.theme = el.settingTheme.value;
     settings.compact = el.settingCompact.checked;
     settings.reduceMotion = el.settingReduceMotion.checked;
@@ -836,6 +863,10 @@
         if (shouldImport) {
           workspace = normalized;
           activeProjectId = null;
+          if (settings.lastProjectId && !workspace.projects.some((project) => project.id === settings.lastProjectId)) {
+            settings.lastProjectId = null;
+            await saveSettings();
+          }
           await persist();
         }
       }
@@ -913,8 +944,8 @@
       button.addEventListener("click", () => activateSettingsTab(button.dataset.settingsTab));
     });
     [
-      el.settingProjectSort, el.settingConfirmDelete, el.settingTheme,
-      el.settingCompact, el.settingReduceMotion, el.settingAutoBackup
+      el.settingProjectSort, el.settingConfirmDelete, el.settingReturnToLastProject,
+      el.settingTheme, el.settingCompact, el.settingReduceMotion, el.settingAutoBackup
     ].forEach((control) => control.addEventListener("change", handleSettingsChange));
     el.settingBackupFileName.addEventListener("change", handleSettingsChange);
     el.settingBackupFileName.addEventListener("blur", () => {
@@ -938,11 +969,7 @@
     $("#homeProjectList").addEventListener("click", (event) => {
       const item = event.target.closest("[data-home-project-id]");
       if (!item) return;
-      activeProjectId = item.dataset.homeProjectId;
-      activeFilter = "all";
-      searchTerm = "";
-      el.searchInput.value = "";
-      render();
+      selectProject(item.dataset.homeProjectId);
     });
     $("#homeButton").addEventListener("click", () => {
       activeProjectId = null;
@@ -970,11 +997,7 @@
     $("#projectList").addEventListener("click", (event) => {
       const item = event.target.closest("[data-project-id]");
       if (!item) return;
-      activeProjectId = item.dataset.projectId;
-      activeFilter = "all";
-      searchTerm = "";
-      el.searchInput.value = "";
-      render();
+      selectProject(item.dataset.projectId);
       $("#sidebar").classList.remove("open");
     });
     $("#promptGrid").addEventListener("click", handlePromptAction);

@@ -1,4 +1,4 @@
-const CACHE_NAME = "promptly-shell-v4";
+const CACHE_NAME = "promptly-shell-v5";
 const APP_SHELL = ["./", "./index.html", "./styles.css", "./home.css", "./settings.css", "./app.js", "./manifest.json", "./icon.svg"];
 
 self.addEventListener("install", (event) => {
