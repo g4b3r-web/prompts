@@ -10,6 +10,7 @@
   <link rel="icon" href="./icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="./styles.css">
   <link rel="stylesheet" href="./home.css">
+  <link rel="stylesheet" href="./settings.css">
 </head>
 <body>
   <div class="home-screen" id="homeScreen">
@@ -19,6 +20,7 @@
         <div><strong>promptly</strong><small>workspace local</small></div>
       </div>
       <div class="home-actions">
+        <button class="button button-quiet" id="openSettingsHomeButton">⚙ Configurações</button>
         <button class="button button-quiet" id="saveStateButton">Salvar estado</button>
         <button class="button button-primary" id="homeAddProjectButton"><span>＋</span> Adicionar projeto</button>
       </div>
@@ -79,6 +81,7 @@
           </label>
           <button class="button button-quiet" id="importButton" title="Importar backup JSON">Importar</button>
           <button class="button button-quiet" id="exportButton" title="Exportar todos os projetos">Exportar</button>
+          <button class="icon-button settings-open-button" id="openSettingsButton" title="Configurações" aria-label="Configurações">⚙</button>
           <button class="button button-primary" id="newPromptButton" disabled><span>＋</span> Novo prompt</button>
         </div>
       </header>
@@ -166,6 +169,138 @@
       <input class="text-input" id="promptTagsInput" name="tags" placeholder="ex.: escrita, análise, ideias">
       <div class="modal-actions"><button type="button" class="button button-quiet" data-close="promptModal">Cancelar</button><button type="submit" class="button button-primary">Salvar prompt</button></div>
     </form>
+  </div>
+
+
+  <div class="modal-backdrop settings-backdrop hidden" id="settingsModal">
+    <section class="settings-dialog" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+      <header class="settings-header">
+        <div>
+          <p class="eyebrow">PREFERÊNCIAS DO WORKSPACE</p>
+          <h2 id="settingsTitle">Configurações</h2>
+        </div>
+        <button type="button" class="icon-button modal-close" id="closeSettingsButton" aria-label="Fechar configurações">×</button>
+      </header>
+      <div class="settings-layout">
+        <nav class="settings-nav" aria-label="Seções de configurações">
+          <button type="button" class="settings-nav-item active" data-settings-tab="general" aria-selected="true"><span>☷</span> Geral</button>
+          <button type="button" class="settings-nav-item" data-settings-tab="appearance" aria-selected="false"><span>◐</span> Aparência</button>
+          <button type="button" class="settings-nav-item" data-settings-tab="data" aria-selected="false"><span>▣</span> Dados e backup</button>
+          <button type="button" class="settings-nav-item" data-settings-tab="privacy" aria-selected="false"><span>♢</span> Privacidade</button>
+          <button type="button" class="settings-nav-item" data-settings-tab="about" aria-selected="false"><span>ⓘ</span> Sobre o app</button>
+        </nav>
+
+        <div class="settings-content">
+          <section class="settings-panel" data-settings-panel="general">
+            <div class="settings-section-heading"><h3>Organização</h3><p>Defina como os projetos aparecem no seu workspace.</p></div>
+            <div class="settings-row">
+              <div class="settings-row-copy"><strong>Ordenar projetos</strong><span>Aplicado na tela inicial e na lista lateral.</span></div>
+              <select class="settings-select" id="settingProjectSort">
+                <option value="recent">Mais recentemente atualizados</option>
+                <option value="name">Nome (A–Z)</option>
+                <option value="created">Mais antigos primeiro</option>
+                <option value="manual">Ordem original</option>
+              </select>
+            </div>
+            <div class="settings-divider"></div>
+            <div class="settings-section-heading"><h3>Confirmações</h3><p>Evite ações acidentais.</p></div>
+            <label class="settings-row settings-toggle-row">
+              <span class="settings-row-copy"><strong>Confirmar exclusões</strong><span>Pedir confirmação antes de excluir projetos e prompts.</span></span>
+              <input class="settings-switch" type="checkbox" id="settingConfirmDelete">
+            </label>
+            <div class="settings-divider"></div>
+            <div class="settings-section-heading"><h3>Atalhos</h3><p>Comandos rápidos disponíveis no aplicativo.</p></div>
+            <div class="shortcut-list">
+              <div><span>Buscar prompts</span><kbd>Ctrl / ⌘ + K</kbd></div>
+              <div><span>Fechar janela ou diálogo</span><kbd>Esc</kbd></div>
+              <div><span>Abrir configurações</span><kbd>Ctrl / ⌘ + ,</kbd></div>
+            </div>
+          </section>
+
+          <section class="settings-panel hidden" data-settings-panel="appearance">
+            <div class="settings-section-heading"><h3>Aparência</h3><p>Personalize a apresentação do Promptly neste dispositivo.</p></div>
+            <div class="settings-row">
+              <div class="settings-row-copy"><strong>Tema</strong><span>Escolha o esquema de cores da interface.</span></div>
+              <select class="settings-select" id="settingTheme">
+                <option value="dark">Escuro</option>
+                <option value="light">Claro</option>
+              </select>
+            </div>
+            <div class="settings-divider"></div>
+            <label class="settings-row settings-toggle-row">
+              <span class="settings-row-copy"><strong>Modo compacto</strong><span>Reduz espaçamentos para mostrar mais conteúdo na tela.</span></span>
+              <input class="settings-switch" type="checkbox" id="settingCompact">
+            </label>
+            <div class="settings-divider"></div>
+            <label class="settings-row settings-toggle-row">
+              <span class="settings-row-copy"><strong>Reduzir animações</strong><span>Minimiza transições e movimentos da interface.</span></span>
+              <input class="settings-switch" type="checkbox" id="settingReduceMotion">
+            </label>
+            <div class="settings-divider"></div>
+            <button type="button" class="button button-quiet" id="settingsRestoreDefaultsButton">Restaurar preferências padrão</button>
+          </section>
+
+          <section class="settings-panel hidden" data-settings-panel="data">
+            <div class="settings-section-heading"><h3>Armazenamento</h3><p>Os projetos e prompts são mantidos localmente neste navegador.</p></div>
+            <div class="settings-metrics">
+              <div><span>Projetos</span><strong id="settingsProjectCount">0</strong></div>
+              <div><span>Prompts</span><strong id="settingsPromptCount">0</strong></div>
+              <div><span>Tamanho do backup</span><strong id="settingsBackupSize">—</strong></div>
+            </div>
+            <p class="settings-info-line" id="settingsStorageEstimate">Verificando o armazenamento deste site…</p>
+            <div class="settings-divider"></div>
+            <div class="settings-section-heading"><h3>Backup</h3><p>Crie cópias de segurança e restaure seus dados quando necessário.</p></div>
+            <label class="settings-row settings-toggle-row">
+              <span class="settings-row-copy"><strong>Backup automático</strong><span>Atualizar o arquivo na pasta conectada após cada alteração.</span></span>
+              <input class="settings-switch" type="checkbox" id="settingAutoBackup">
+            </label>
+            <div class="settings-row settings-file-row">
+              <label class="settings-row-copy" for="settingBackupFileName"><strong>Nome do arquivo</strong><span>Usado ao gravar ou baixar os backups.</span></label>
+              <input class="text-input settings-file-input" id="settingBackupFileName" maxlength="80" value="prompts-workspace.json">
+            </div>
+            <div class="settings-folder-card">
+              <div class="settings-folder-copy"><strong id="settingsFolderTitle">Pasta de backup não conectada</strong><span id="settingsFolderDescription">Conecte uma pasta compatível ou baixe o backup manualmente.</span></div>
+              <button type="button" class="button button-quiet" id="settingsConnectFolderButton">Conectar pasta</button>
+            </div>
+            <div class="settings-action-grid">
+              <button type="button" class="button button-primary" id="settingsSaveNowButton">Salvar estado agora</button>
+              <button type="button" class="button button-quiet" id="settingsExportButton">Exportar backup</button>
+              <button type="button" class="button button-quiet" id="settingsImportButton">Importar backup</button>
+            </div>
+          </section>
+
+          <section class="settings-panel hidden" data-settings-panel="privacy">
+            <div class="settings-section-heading"><h3>Privacidade e segurança</h3><p>Controle os dados que o Promptly mantém neste dispositivo.</p></div>
+            <div class="settings-notice">
+              <strong>Seus dados são locais</strong>
+              <p>Projetos, prompts e preferências são armazenados no navegador. O aplicativo não envia seu conteúdo para servidores externos.</p>
+            </div>
+            <div class="settings-divider"></div>
+            <div class="settings-section-heading"><h3>Apagar dados locais</h3><p>Esta ação remove projetos, prompts e preferências deste navegador. Arquivos de backup que você já baixou ou salvou em uma pasta não serão apagados.</p></div>
+            <button type="button" class="button button-danger" id="settingsClearDataButton">Apagar todos os dados locais</button>
+          </section>
+
+          <section class="settings-panel hidden" data-settings-panel="about">
+            <div class="settings-section-heading"><h3>Promptly</h3><p>Seu organizador pessoal de projetos e prompts.</p></div>
+            <div class="settings-about-card">
+              <div class="brand-mark" aria-hidden="true"><span></span><span></span><span></span></div>
+              <div><strong>Promptly</strong><span>Versão <span id="settingsAppVersion">1.2.0</span> · Aplicativo local</span></div>
+            </div>
+            <div class="settings-divider"></div>
+            <div class="settings-row"><div class="settings-row-copy"><strong>Conexão</strong><span id="settingsNetworkStatus">Verificando…</span></div><span class="settings-status-pill" id="settingsNetworkPill">—</span></div>
+            <div class="settings-row"><div class="settings-row-copy"><strong>Cache offline</strong><span>Arquivos da interface armazenados para abrir sem internet.</span></div><span class="settings-status-pill" id="settingsOfflineStatus">Verificando…</span></div>
+            <div class="settings-action-grid">
+              <button type="button" class="button button-quiet" id="settingsRefreshOfflineButton">Verificar recursos offline</button>
+            </div>
+            <p class="settings-info-line">Feito para funcionar sem conta, sem backend e sem dependência de serviços externos.</p>
+          </section>
+        </div>
+      </div>
+      <footer class="settings-footer">
+        <span id="settingsSaveStatus">As preferências são salvas automaticamente.</span>
+        <button type="button" class="button button-quiet" id="settingsDoneButton">Concluído</button>
+      </footer>
+    </section>
   </div>
 
   <input type="file" id="importInput" accept=".json,application/json" hidden>

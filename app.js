@@ -6,12 +6,23 @@
   const WORKSPACE_KEY = "workspace";
   const SETTINGS_KEY = "settings";
   const BACKUP_FILE = "prompts-workspace.json";
+  const APP_VERSION = "1.2.0";
+  const DEFAULT_SETTINGS = {
+    directoryHandle: null,
+    theme: "dark",
+    compact: false,
+    reduceMotion: false,
+    projectSort: "recent",
+    confirmDelete: true,
+    autoBackup: true,
+    backupFileName: BACKUP_FILE
+  };
   const PROJECT_COLORS = ["#a58cf4", "#68c9b5", "#e7b66c", "#e78f9b", "#77a9e8", "#c18edb"];
   const $ = (selector) => document.querySelector(selector);
 
   let db;
   let workspace = { version: 1, updatedAt: new Date().toISOString(), projects: [] };
-  let settings = { directoryHandle: null };
+  let settings = { ...DEFAULT_SETTINGS };
   let activeProjectId = null;
   let activeFilter = "all";
   let searchTerm = "";
@@ -38,7 +49,16 @@
     promptModal: $("#promptModal"), promptForm: $("#promptForm"), promptModalTitle: $("#promptModalTitle"),
     promptTitleInput: $("#promptTitleInput"), promptDescriptionInput: $("#promptDescriptionInput"),
     promptContentInput: $("#promptContentInput"), promptTagsInput: $("#promptTagsInput"),
-    importInput: $("#importInput"), toastContainer: $("#toastContainer")
+    importInput: $("#importInput"), toastContainer: $("#toastContainer"),
+    settingsModal: $("#settingsModal"), settingsSaveStatus: $("#settingsSaveStatus"),
+    settingProjectSort: $("#settingProjectSort"), settingConfirmDelete: $("#settingConfirmDelete"),
+    settingTheme: $("#settingTheme"), settingCompact: $("#settingCompact"),
+    settingReduceMotion: $("#settingReduceMotion"), settingAutoBackup: $("#settingAutoBackup"),
+    settingBackupFileName: $("#settingBackupFileName"), settingsProjectCount: $("#settingsProjectCount"),
+    settingsPromptCount: $("#settingsPromptCount"), settingsBackupSize: $("#settingsBackupSize"),
+    settingsStorageEstimate: $("#settingsStorageEstimate"), settingsFolderTitle: $("#settingsFolderTitle"),
+    settingsFolderDescription: $("#settingsFolderDescription"), settingsNetworkStatus: $("#settingsNetworkStatus"),
+    settingsNetworkPill: $("#settingsNetworkPill"), settingsOfflineStatus: $("#settingsOfflineStatus")
   };
 
   function uid() {
@@ -81,9 +101,39 @@
     try {
       const raw = localStorage.getItem("promptly-workspace");
       if (raw) workspace = normalizeWorkspace(JSON.parse(raw));
+      const savedSettings = localStorage.getItem("promptly-settings");
+      if (savedSettings) settings = normalizeSettings(JSON.parse(savedSettings));
     } catch (error) {
       console.warn("Falha ao ler dados locais:", error);
     }
+  }
+
+  function normalizeSettings(value = {}) {
+    const merged = { ...DEFAULT_SETTINGS, ...(value || {}) };
+    const allowed = {
+      theme: ["dark", "light"],
+      projectSort: ["recent", "name", "created", "manual"]
+    };
+    Object.entries(allowed).forEach(([key, values]) => {
+      if (!values.includes(merged[key])) merged[key] = DEFAULT_SETTINGS[key];
+    });
+    merged.directoryHandle = value?.directoryHandle || null;
+    merged.compact = Boolean(merged.compact);
+    merged.reduceMotion = Boolean(merged.reduceMotion);
+    merged.confirmDelete = merged.confirmDelete !== false;
+    merged.autoBackup = merged.autoBackup !== false;
+    merged.backupFileName = sanitizeBackupFileName(merged.backupFileName);
+    return merged;
+  }
+
+  function sanitizeBackupFileName(value) {
+    let name = String(value || BACKUP_FILE).trim()
+      .replace(/[\\/:*?"<>|]/g, "-")
+      .replace(/^\.+/, "")
+      .slice(0, 75);
+    if (!name) name = BACKUP_FILE;
+    if (!/\\.json$/i.test(name)) name += ".json";
+    return name;
   }
 
   function normalizeWorkspace(value) {
@@ -122,21 +172,64 @@
         loadFallback();
         await dbSet(WORKSPACE_KEY, workspace);
       }
-      if (savedSettings) settings = { ...settings, ...savedSettings };
+      if (savedSettings) settings = normalizeSettings(savedSettings);
+      else {
+        const fallbackSettings = localStorage.getItem("promptly-settings");
+        if (fallbackSettings) settings = normalizeSettings(JSON.parse(fallbackSettings));
+      }
       $("#storageStatus").textContent = "Salvo neste navegador";
     } catch (error) {
       loadFallback();
       $("#storageStatus").textContent = "Modo de compatibilidade";
       console.warn(error);
     }
+    settings = normalizeSettings(settings);
+    applySettings();
     activeProjectId = null;
     render();
     updateFolderStatus();
+    $("#settingsAppVersion").textContent = APP_VERSION;
     registerServiceWorker();
+    window.addEventListener("online", updateNetworkStatus);
+    window.addEventListener("offline", updateNetworkStatus);
   }
 
   function currentProject() {
     return workspace.projects.find((project) => project.id === activeProjectId) || null;
+  }
+
+  function applySettings() {
+    document.documentElement.dataset.theme = settings.theme;
+    document.documentElement.dataset.density = settings.compact ? "compact" : "comfortable";
+    document.documentElement.dataset.motion = settings.reduceMotion ? "reduced" : "normal";
+    const themeMeta = document.querySelector('meta[name="theme-color"]');
+    if (themeMeta) themeMeta.content = settings.theme === "light" ? "#f3f5fa" : "#101827";
+    if (el.settingProjectSort) el.settingProjectSort.value = settings.projectSort;
+    if (el.settingConfirmDelete) el.settingConfirmDelete.checked = settings.confirmDelete;
+    if (el.settingTheme) el.settingTheme.value = settings.theme;
+    if (el.settingCompact) el.settingCompact.checked = settings.compact;
+    if (el.settingReduceMotion) el.settingReduceMotion.checked = settings.reduceMotion;
+    if (el.settingAutoBackup) el.settingAutoBackup.checked = settings.autoBackup;
+    if (el.settingBackupFileName) el.settingBackupFileName.value = settings.backupFileName;
+  }
+
+  function sortedProjects() {
+    const projects = [...workspace.projects];
+    if (settings.projectSort === "name") {
+      projects.sort((a, b) => a.name.localeCompare(b.name, "pt-BR", { sensitivity: "base" }));
+    } else if (settings.projectSort === "created") {
+      projects.sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt));
+    } else if (settings.projectSort === "recent") {
+      projects.sort((a, b) => new Date(b.updatedAt) - new Date(a.updatedAt));
+    }
+    return projects;
+  }
+
+  function formatBytes(bytes) {
+    if (!Number.isFinite(bytes) || bytes < 0) return "—";
+    if (bytes < 1024) return bytes + " B";
+    if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + " KB";
+    return (bytes / (1024 * 1024)).toFixed(1) + " MB";
   }
 
   async function persist() {
@@ -154,6 +247,7 @@
         toast("Não foi possível salvar no navegador. Exporte um backup.", "error");
       }
     }
+    if (el.settingsModal && !el.settingsModal.classList.contains("hidden")) refreshSettingsSummary();
     scheduleFolderSync();
   }
 
@@ -212,7 +306,7 @@
   }
 
   function renderHomeProjects() {
-    el.homeProjectList.innerHTML = workspace.projects.map((project) => `
+    el.homeProjectList.innerHTML = sortedProjects().map((project) => `
       <button class="home-project-item" type="button" data-home-project-id="${escapeHTML(project.id)}">
         ${escapeHTML(project.name)}
       </button>`).join("");
@@ -225,7 +319,7 @@
       el.projectList.innerHTML = '<div class="sidebar-empty">Seus projetos aparecerão aqui.</div>';
       return;
     }
-    el.projectList.innerHTML = workspace.projects.map((project) => `
+    el.projectList.innerHTML = sortedProjects().map((project) => `
       <button class="project-item ${project.id === activeProjectId && !searchTerm ? "active" : ""}" data-project-id="${escapeHTML(project.id)}">
         <span class="project-symbol" style="--project-color:${escapeHTML(project.color)}"></span>
         <span class="project-item-name">${escapeHTML(project.name)}</span>
@@ -386,7 +480,7 @@
   async function deleteProject() {
     const project = currentProject();
     if (!project) return;
-    if (!confirm('Excluir o projeto "' + project.name + '" e todos os seus prompts?')) return;
+    if (settings.confirmDelete && !confirm('Excluir o projeto "' + project.name + '" e todos os seus prompts?')) return;
     workspace.projects = workspace.projects.filter((item) => item.id !== project.id);
     activeProjectId = null;
     activeFilter = "all";
@@ -418,7 +512,7 @@
       render();
       openPromptModal(prompt);
     } else if (action === "delete") {
-      if (!confirm('Excluir o prompt "' + prompt.title + '"?')) return;
+      if (settings.confirmDelete && !confirm('Excluir o prompt "' + prompt.title + '"?')) return;
       project.prompts = project.prompts.filter((item) => item.id !== promptId);
       project.updatedAt = new Date().toISOString();
       await persist();
@@ -450,7 +544,7 @@
     const url = URL.createObjectURL(blob);
     const anchor = document.createElement("a");
     anchor.href = url;
-    anchor.download = "prompts-workspace-backup.json";
+    anchor.download = sanitizeBackupFileName(settings.backupFileName);
     document.body.append(anchor);
     anchor.click();
     anchor.remove();
@@ -497,8 +591,8 @@
       : (supportsDirectoryPicker ? "Conectar uma pasta" : "Baixar backup (Firefox)");
 
     if (connected) {
-      el.storageStatus.textContent = "Pasta externa configurada";
-      el.storageDot.classList.add("pending");
+      el.storageStatus.textContent = settings.autoBackup ? "Pasta conectada · backup automático" : "Pasta conectada · manual";
+      el.storageDot.classList.toggle("pending", !settings.autoBackup);
     } else if (!supportsDirectoryPicker) {
       el.storageStatus.textContent = "Backup por download";
       el.storageDot.classList.remove("pending");
@@ -508,19 +602,205 @@
     }
 
     if (!supportsDirectoryPicker) {
-      el.storageHelp.textContent = "Firefox não permite conectar uma pasta. Para escolher onde salvar o backup, ative “Sempre perguntar onde salvar arquivos” nas configurações de Downloads.";
+      el.storageHelp.textContent = "Firefox não conecta pastas diretamente. Os backups são baixados para a pasta definida nas configurações de Downloads.";
     } else {
-      el.storageHelp.textContent = "Seus dados ficam no dispositivo. Com uma pasta conectada, o backup é atualizado automaticamente.";
+      el.storageHelp.textContent = connected
+        ? "Pasta externa conectada. " + (settings.autoBackup ? "As alterações serão copiadas automaticamente." : "Use Salvar estado para atualizar o backup.")
+        : "Seus dados ficam no dispositivo. Conecte uma pasta para manter uma cópia adicional.";
     }
+
+    if (el.settingsFolderTitle) {
+      el.settingsFolderTitle.textContent = connected ? "Pasta de backup conectada" : "Pasta de backup não conectada";
+      el.settingsFolderDescription.textContent = connected
+        ? settings.backupFileName + (settings.autoBackup ? " · Atualização automática ativa." : " · Atualização automática desativada.")
+        : (supportsDirectoryPicker
+          ? "Escolha uma pasta para criar e atualizar seu arquivo de backup."
+          : "Firefox usa downloads. Configure o navegador para perguntar onde salvar o arquivo.");
+    }
+    const folderButton = $("#settingsConnectFolderButton");
+    if (folderButton) folderButton.textContent = connected ? "Gerenciar pasta" : (supportsDirectoryPicker ? "Conectar pasta" : "Baixar backup");
   }
 
   async function saveSettings() {
-    if (db) {
-      try { await dbSet(SETTINGS_KEY, settings); } catch (error) { console.warn(error); }
+    const localCopy = { ...settings, directoryHandle: null };
+    let saved = false;
+    try {
+      if (db) {
+        await dbSet(SETTINGS_KEY, settings);
+        saved = true;
+      }
+    } catch (error) {
+      console.warn("Falha ao salvar preferências no IndexedDB:", error);
+    }
+    try {
+      localStorage.setItem("promptly-settings", JSON.stringify(localCopy));
+      saved = true;
+    } catch (error) {
+      console.warn("Falha ao salvar preferências no localStorage:", error);
+    }
+    if (el.settingsSaveStatus) {
+      el.settingsSaveStatus.textContent = saved
+        ? "Preferências salvas automaticamente."
+        : "Não foi possível salvar as preferências no navegador.";
+    }
+    if (!saved) toast("Falha ao salvar as configurações.", "error");
+  }
+
+  function activateSettingsTab(tabName) {
+    document.querySelectorAll("[data-settings-tab]").forEach((button) => {
+      const active = button.dataset.settingsTab === tabName;
+      button.classList.toggle("active", active);
+      button.setAttribute("aria-selected", String(active));
+    });
+    document.querySelectorAll("[data-settings-panel]").forEach((panel) => {
+      panel.classList.toggle("hidden", panel.dataset.settingsPanel !== tabName);
+    });
+  }
+
+  async function openSettings(tabName = "general") {
+    applySettings();
+    activateSettingsTab(tabName);
+    updateFolderStatus();
+    el.settingsModal.classList.remove("hidden");
+    document.body.style.overflow = "hidden";
+    $("#closeSettingsButton").focus();
+    await refreshSettingsSummary();
+    updateNetworkStatus();
+  }
+
+  function closeSettings() {
+    el.settingsModal.classList.add("hidden");
+    if (document.querySelectorAll(".modal-backdrop:not(.hidden)").length === 0) document.body.style.overflow = "";
+  }
+
+  async function refreshSettingsSummary() {
+    if (!el.settingsProjectCount) return;
+    const prompts = workspace.projects.reduce((total, project) => total + project.prompts.length, 0);
+    el.settingsProjectCount.textContent = workspace.projects.length;
+    el.settingsPromptCount.textContent = prompts;
+    el.settingsBackupSize.textContent = formatBytes(new Blob([JSON.stringify(workspace)]).size);
+
+    if (navigator.storage && navigator.storage.estimate) {
+      try {
+        const estimate = await navigator.storage.estimate();
+        const used = formatBytes(estimate.usage || 0);
+        const quota = estimate.quota ? formatBytes(estimate.quota) : "indisponível";
+        el.settingsStorageEstimate.textContent = "Uso total deste site no navegador: " + used + " de " + quota + ".";
+      } catch (error) {
+        el.settingsStorageEstimate.textContent = "O navegador não disponibilizou os detalhes de uso do armazenamento.";
+      }
+    } else {
+      el.settingsStorageEstimate.textContent = "Detalhes de espaço não disponíveis neste navegador.";
+    }
+
+    el.settingsNetworkStatus.textContent = navigator.onLine ? "Conectado à internet" : "Sem conexão · modo offline";
+    el.settingsNetworkPill.textContent = navigator.onLine ? "Online" : "Offline";
+    el.settingsNetworkPill.classList.toggle("online", navigator.onLine);
+    el.settingsNetworkPill.classList.toggle("offline", !navigator.onLine);
+
+    if ("serviceWorker" in navigator) {
+      try {
+        const registration = await navigator.serviceWorker.getRegistration();
+        el.settingsOfflineStatus.textContent = navigator.serviceWorker.controller
+          ? "Ativo neste dispositivo"
+          : (registration ? "Preparado · recarregue o app" : "Será ativado em localhost ou HTTPS");
+      } catch (error) {
+        el.settingsOfflineStatus.textContent = "Status indisponível";
+      }
+    } else {
+      el.settingsOfflineStatus.textContent = "Não suportado neste navegador";
+    }
+    updateFolderStatus();
+  }
+
+  function updateNetworkStatus() {
+    if (!el.settingsNetworkStatus) return;
+    el.settingsNetworkStatus.textContent = navigator.onLine ? "Conectado à internet" : "Sem conexão · modo offline";
+    el.settingsNetworkPill.textContent = navigator.onLine ? "Online" : "Offline";
+    el.settingsNetworkPill.classList.toggle("online", navigator.onLine);
+    el.settingsNetworkPill.classList.toggle("offline", !navigator.onLine);
+  }
+
+  async function handleSettingsChange() {
+    const previousFileName = settings.backupFileName;
+    settings.projectSort = el.settingProjectSort.value;
+    settings.confirmDelete = el.settingConfirmDelete.checked;
+    settings.theme = el.settingTheme.value;
+    settings.compact = el.settingCompact.checked;
+    settings.reduceMotion = el.settingReduceMotion.checked;
+    settings.autoBackup = el.settingAutoBackup.checked;
+    settings.backupFileName = sanitizeBackupFileName(el.settingBackupFileName.value);
+    applySettings();
+    await saveSettings();
+    render();
+    updateFolderStatus();
+    refreshSettingsSummary();
+    if (settings.directoryHandle && settings.autoBackup && previousFileName !== settings.backupFileName) {
+      scheduleFolderSync();
     }
   }
 
-  async function connectFolder() {
+  async function restoreDefaultSettings() {
+    if (!confirm("Restaurar as preferências padrão? Seus projetos e prompts não serão alterados.")) return;
+    const directoryHandle = settings.directoryHandle;
+    settings = normalizeSettings({ ...DEFAULT_SETTINGS, directoryHandle });
+    applySettings();
+    await saveSettings();
+    render();
+    updateFolderStatus();
+    await refreshSettingsSummary();
+    toast("Preferências padrão restauradas.");
+  }
+
+  async function clearLocalData() {
+    const approved = confirm("Isso apagará todos os projetos, prompts e preferências salvos neste navegador. Arquivos de backup externos não serão apagados. Deseja continuar?");
+    if (!approved) return;
+    const confirmation = prompt('Para confirmar, digite APAGAR.');
+    if (confirmation !== "APAGAR") {
+      toast("Ação cancelada. Nada foi apagado.", "error");
+      return;
+    }
+
+    workspace = { version: 1, updatedAt: new Date().toISOString(), projects: [] };
+    settings = { ...DEFAULT_SETTINGS };
+    activeProjectId = null;
+    activeFilter = "all";
+    searchTerm = "";
+    el.searchInput.value = "";
+    try {
+      if (db) {
+        await dbSet(WORKSPACE_KEY, workspace);
+        await dbSet(SETTINGS_KEY, settings);
+      }
+      localStorage.removeItem("promptly-workspace");
+      localStorage.removeItem("promptly-settings");
+    } catch (error) {
+      toast("Falha ao limpar completamente os dados: " + error.message, "error");
+      return;
+    }
+    applySettings();
+    closeSettings();
+    render();
+    updateFolderStatus();
+    toast("Dados locais apagados.");
+  }
+
+  async function refreshOfflineCache() {
+    if (!("serviceWorker" in navigator) || !("caches" in window)) {
+      toast("Cache offline não disponível neste navegador.", "error");
+      return;
+    }
+    try {
+      const registration = await navigator.serviceWorker.getRegistration();
+      if (registration) await registration.update();
+      toast("Verificação do aplicativo offline concluída. Recarregue a página para aplicar atualizações.");
+      refreshSettingsSummary();
+    } catch (error) {
+      toast("Não foi possível verificar atualizações offline.", "error");
+    }
+  }
+
+    async function connectFolder() {
     if (typeof window.showDirectoryPicker !== "function") {
       exportWorkspace(false);
       toast("Firefox não mantém pasta conectada. O backup foi baixado. Ative “Sempre perguntar onde salvar arquivos” nas configurações de Downloads para escolher a pasta nos próximos salvamentos.", "success");
@@ -543,7 +823,7 @@
       }
       let existing = null;
       try {
-        const fileHandle = await handle.getFileHandle(BACKUP_FILE);
+        const fileHandle = await handle.getFileHandle(settings.backupFileName);
         const file = await fileHandle.getFile();
         existing = JSON.parse(await file.text());
       } catch (error) {
@@ -552,10 +832,10 @@
 
       if (existing) {
         const normalized = normalizeWorkspace(existing);
-        const shouldImport = confirm("Já existe um arquivo " + BACKUP_FILE + " nesta pasta com " + normalized.projects.length + " projeto(s). OK = carregar o arquivo da pasta no navegador. Cancelar = manter os dados atuais e atualizar o arquivo da pasta.");
+        const shouldImport = confirm("Já existe um arquivo " + settings.backupFileName + " nesta pasta com " + normalized.projects.length + " projeto(s). OK = carregar o arquivo da pasta no navegador. Cancelar = manter os dados atuais e atualizar o arquivo da pasta.");
         if (shouldImport) {
           workspace = normalized;
-          activeProjectId = workspace.projects[0]?.id || null;
+          activeProjectId = null;
           await persist();
         }
       }
@@ -572,7 +852,7 @@
   }
 
   function scheduleFolderSync() {
-    if (!settings.directoryHandle) return;
+    if (!settings.directoryHandle || !settings.autoBackup) return;
     window.clearTimeout(folderSyncTimer);
     folderSyncTimer = window.setTimeout(() => writeFolderBackup(false), 700);
     el.storageStatus.textContent = "Alterações aguardando backup";
@@ -581,7 +861,7 @@
 
   async function writeFolderBackup(requestPermission) {
     const handle = settings.directoryHandle;
-    if (!handle) return;
+    if (!handle || (!requestPermission && !settings.autoBackup)) return;
     if (folderWriting) {
       folderWriteQueued = true;
       return;
@@ -595,7 +875,7 @@
         el.storageDot.classList.add("pending");
         return;
       }
-      const fileHandle = await handle.getFileHandle(BACKUP_FILE, { create: true });
+      const fileHandle = await handle.getFileHandle(settings.backupFileName, { create: true });
       const writable = await fileHandle.createWritable();
       await writable.write(JSON.stringify(workspace, null, 2));
       await writable.close();
@@ -622,6 +902,36 @@
   }
 
   function attachEvents() {
+    $("#openSettingsHomeButton").addEventListener("click", () => openSettings());
+    $("#openSettingsButton").addEventListener("click", () => openSettings());
+    $("#closeSettingsButton").addEventListener("click", closeSettings);
+    $("#settingsDoneButton").addEventListener("click", closeSettings);
+    el.settingsModal.addEventListener("mousedown", (event) => {
+      if (event.target === el.settingsModal) closeSettings();
+    });
+    document.querySelectorAll("[data-settings-tab]").forEach((button) => {
+      button.addEventListener("click", () => activateSettingsTab(button.dataset.settingsTab));
+    });
+    [
+      el.settingProjectSort, el.settingConfirmDelete, el.settingTheme,
+      el.settingCompact, el.settingReduceMotion, el.settingAutoBackup
+    ].forEach((control) => control.addEventListener("change", handleSettingsChange));
+    el.settingBackupFileName.addEventListener("change", handleSettingsChange);
+    el.settingBackupFileName.addEventListener("blur", () => {
+      el.settingBackupFileName.value = sanitizeBackupFileName(el.settingBackupFileName.value);
+    });
+    $("#settingsConnectFolderButton").addEventListener("click", async () => {
+      await connectFolder();
+      updateFolderStatus();
+      refreshSettingsSummary();
+    });
+    $("#settingsSaveNowButton").addEventListener("click", saveState);
+    $("#settingsExportButton").addEventListener("click", exportWorkspace);
+    $("#settingsImportButton").addEventListener("click", () => el.importInput.click());
+    $("#settingsClearDataButton").addEventListener("click", clearLocalData);
+    $("#settingsRestoreDefaultsButton").addEventListener("click", restoreDefaultSettings);
+    $("#settingsRefreshOfflineButton").addEventListener("click", refreshOfflineCache);
+
     $("#newProjectButton").addEventListener("click", () => openProjectModal());
     $("#homeAddProjectButton").addEventListener("click", () => openProjectModal());
     $("#saveStateButton").addEventListener("click", saveState);
@@ -688,9 +998,14 @@
       if (event.key === "Escape") { el.searchInput.value = ""; searchTerm = ""; render(); }
     });
     document.addEventListener("keydown", (event) => {
-      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+      const modifier = event.metaKey || event.ctrlKey;
+      if (modifier && event.key.toLowerCase() === "k") {
         event.preventDefault();
-        el.searchInput.focus();
+        if (el.homeScreen.classList.contains("hidden")) el.searchInput.focus();
+      }
+      if (modifier && event.key === ",") {
+        event.preventDefault();
+        openSettings();
       }
       if (event.key === "Escape") {
         document.querySelectorAll(".modal-backdrop:not(.hidden)").forEach(closeModal);

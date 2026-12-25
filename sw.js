@@ -1,5 +1,5 @@
-const CACHE_NAME = "promptly-shell-v3";
-const APP_SHELL = ["./", "./index.html", "./styles.css", "./home.css", "./app.js", "./manifest.json", "./icon.svg"];
+const CACHE_NAME = "promptly-shell-v4";
+const APP_SHELL = ["./", "./index.html", "./styles.css", "./home.css", "./settings.css", "./app.js", "./manifest.json", "./icon.svg"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(APP_SHELL)));

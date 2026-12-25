@@ -12,4 +12,4 @@
 .home-empty{color:#8291a9;font-size:13px;margin-top:24px}
 .breadcrumb-home{padding:0;border:0;background:transparent;color:#9f8be9;font-size:12px;font-weight:600}
 .breadcrumb-home:hover{color:#c5b6ff}
-@media(max-width:760px){.home-screen{padding:20px 16px}.home-header{align-items:flex-start}.home-header .brand{gap:9px}.home-header .brand strong{font-size:17px}.home-header .brand small{font-size:9px}.home-actions{gap:6px}.home-actions .button{height:35px;padding:0 9px;font-size:10px}.home-main{margin-top:38px}.home-main h1{font-size:21px}}
+@media(max-width:760px){.home-screen{padding:20px 16px}.home-header{align-items:center;flex-wrap:wrap}.home-header .brand{gap:9px}.home-header .brand strong{font-size:17px}.home-header .brand small{font-size:9px}.home-actions{width:100%;justify-content:flex-end;gap:6px}.home-actions .button{height:35px;padding:0 9px;font-size:10px}.home-main{margin-top:38px}.home-main h1{font-size:21px}}

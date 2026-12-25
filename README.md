@@ -35,6 +35,22 @@ O botão **Conectar uma pasta** usa a File System Access API. Em navegadores com
 
 A seleção direta de pasta não é suportada igualmente em todos os navegadores. Firefox e Safari não implementam `showDirectoryPicker()`: nesses navegadores, o botão **Baixar backup** exporta um JSON. Para escolher a pasta de destino no Firefox, ative **Configurações → Geral → Arquivos e aplicativos → Downloads → Sempre perguntar onde salvar arquivos**. A cada salvamento, escolha o destino no diálogo do navegador; não há atualização automática da pasta no Firefox.
 
+## Agente de manutenção
+
+O agente **Promptly Maintainer** está definido em `.github/agents/promptly-maintainer.agent.md`. As regras gerais para agentes e colaboradores estão em `AGENTS.md`.
+
+Regra do repositório: toda tarefa que alterar arquivos deve terminar com validação e um commit Git. Push só deve ser feito quando solicitado explicitamente.
+
+## Configurações
+
+O menu de configurações reúne preferências gerais, aparência, dados e backup, privacidade e informações do aplicativo. As preferências são salvas automaticamente no armazenamento local.
+
+- Geral: ordenação dos projetos e confirmação de exclusões.
+- Aparência: tema claro/escuro, densidade compacta e redução de animações.
+- Dados e backup: métricas aproximadas de armazenamento, nome do arquivo, backup automático em pasta compatível e ações de importar/exportar/salvar.
+- Privacidade: opção de apagar projetos, prompts e preferências locais com confirmação em duas etapas. Arquivos externos baixados ou presentes em pastas não são removidos.
+- Sobre: estado da conexão e do cache offline. O atalho `Ctrl/⌘ + ,` abre as configurações.
+
 ## Observações
 
 - Não há sincronização automática entre dispositivos: o arquivo JSON é um backup local que pode ser importado em outro navegador/dispositivo.
