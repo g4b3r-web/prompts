@@ -32,7 +32,7 @@
     emptyPrompts: $("#emptyPrompts"), emptyTitle: $("#emptyTitle"), emptyDescription: $("#emptyDescription"),
     searchInput: $("#searchInput"), searchGrid: $("#searchGrid"), searchSummary: $("#searchSummary"),
     emptySearch: $("#emptySearch"), storageStatus: $("#storageStatus"), storageDot: $("#storageDot"),
-    folderButtonLabel: $("#folderButtonLabel"), projectModal: $("#projectModal"),
+    folderButtonLabel: $("#folderButtonLabel"), storageHelp: $("#storageHelp"), projectModal: $("#projectModal"),
     projectForm: $("#projectForm"), projectModalTitle: $("#projectModalTitle"),
     projectNameInput: $("#projectNameInput"), projectDescriptionInput: $("#projectDescriptionInput"),
     promptModal: $("#promptModal"), promptForm: $("#promptForm"), promptModalTitle: $("#promptModalTitle"),
@@ -162,7 +162,7 @@
     item.className = "toast " + type;
     item.textContent = message;
     el.toastContainer.append(item);
-    window.setTimeout(() => item.remove(), 3200);
+    window.setTimeout(() => item.remove(), 6000);
   }
 
   function escapeHTML(value) {
@@ -445,15 +445,17 @@
     if (!success) throw new Error("copy failed");
   }
 
-  function exportWorkspace() {
+  function exportWorkspace(showToast = true) {
     const blob = new Blob([JSON.stringify(workspace, null, 2)], { type: "application/json" });
     const url = URL.createObjectURL(blob);
     const anchor = document.createElement("a");
     anchor.href = url;
     anchor.download = "prompts-workspace-backup.json";
+    document.body.append(anchor);
     anchor.click();
-    URL.revokeObjectURL(url);
-    toast("Backup exportado.");
+    anchor.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    if (showToast) toast("Backup exportado.");
   }
 
   async function saveState() {
@@ -461,6 +463,9 @@
     if (settings.directoryHandle) {
       await writeFolderBackup(true);
       toast("Estado salvo no navegador e na pasta conectada.");
+    } else if (!("showDirectoryPicker" in window)) {
+      exportWorkspace(false);
+      toast("Estado salvo no navegador e backup baixado. Para escolher a pasta, ative “Sempre perguntar onde salvar arquivos” nas configurações de Downloads do Firefox.");
     } else {
       exportWorkspace();
     }
@@ -486,13 +491,26 @@
 
   function updateFolderStatus() {
     const connected = Boolean(settings.directoryHandle);
-    el.folderButtonLabel.textContent = connected ? "Gerenciar pasta conectada" : "Conectar uma pasta";
+    const supportsDirectoryPicker = typeof window.showDirectoryPicker === "function";
+    el.folderButtonLabel.textContent = connected
+      ? "Gerenciar pasta conectada"
+      : (supportsDirectoryPicker ? "Conectar uma pasta" : "Baixar backup (Firefox)");
+
     if (connected) {
       el.storageStatus.textContent = "Pasta externa configurada";
       el.storageDot.classList.add("pending");
+    } else if (!supportsDirectoryPicker) {
+      el.storageStatus.textContent = "Backup por download";
+      el.storageDot.classList.remove("pending");
     } else {
       el.storageStatus.textContent = "Salvo neste navegador";
       el.storageDot.classList.remove("pending");
+    }
+
+    if (!supportsDirectoryPicker) {
+      el.storageHelp.textContent = "Firefox não permite conectar uma pasta. Para escolher onde salvar o backup, ative “Sempre perguntar onde salvar arquivos” nas configurações de Downloads.";
+    } else {
+      el.storageHelp.textContent = "Seus dados ficam no dispositivo. Com uma pasta conectada, o backup é atualizado automaticamente.";
     }
   }
 
@@ -503,8 +521,9 @@
   }
 
   async function connectFolder() {
-    if (!("showDirectoryPicker" in window)) {
-      toast("A seleção de pasta exige Chrome ou Edge atualizado em localhost ou HTTPS. Use Exportar como alternativa.", "error");
+    if (typeof window.showDirectoryPicker !== "function") {
+      exportWorkspace(false);
+      toast("Firefox não mantém pasta conectada. O backup foi baixado. Ative “Sempre perguntar onde salvar arquivos” nas configurações de Downloads para escolher a pasta nos próximos salvamentos.", "success");
       return;
     }
     try {

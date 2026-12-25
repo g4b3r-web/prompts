@@ -33,7 +33,7 @@ Os projetos e prompts são salvos no armazenamento do navegador deste perfil/dis
 
 O botão **Conectar uma pasta** usa a File System Access API. Em navegadores compatíveis (principalmente Chrome e Edge), selecione uma pasta e permita gravação. O app cria nela `prompts-workspace.json` e atualiza o arquivo após alterações. O navegador pode pedir nova autorização após algum tempo ou ao reabrir o app.
 
-A seleção direta de pasta não é suportada igualmente em todos os navegadores. Em navegadores sem essa API, use **Exportar** e guarde o JSON manualmente na pasta desejada.
+A seleção direta de pasta não é suportada igualmente em todos os navegadores. Firefox e Safari não implementam `showDirectoryPicker()`: nesses navegadores, o botão **Baixar backup** exporta um JSON. Para escolher a pasta de destino no Firefox, ative **Configurações → Geral → Arquivos e aplicativos → Downloads → Sempre perguntar onde salvar arquivos**. A cada salvamento, escolha o destino no diálogo do navegador; não há atualização automática da pasta no Firefox.
 
 ## Observações
 
