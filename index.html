@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101827">
+  <meta name="description" content="Organize projetos e prompts localmente, mesmo sem internet.">
+  <title>Promptly — seus prompts, organizados</title>
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" href="./icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./styles.css">
+  <link rel="stylesheet" href="./home.css">
+</head>
+<body>
+  <div class="home-screen" id="homeScreen">
+    <header class="home-header">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true"><span></span><span></span><span></span></div>
+        <div><strong>promptly</strong><small>workspace local</small></div>
+      </div>
+      <div class="home-actions">
+        <button class="button button-quiet" id="saveStateButton">Salvar estado</button>
+        <button class="button button-primary" id="homeAddProjectButton"><span>＋</span> Adicionar projeto</button>
+      </div>
+    </header>
+    <main class="home-main">
+      <h1>Projetos</h1>
+      <div class="home-project-list" id="homeProjectList"></div>
+      <p class="home-empty hidden" id="homeEmpty">Nenhum projeto criado.</p>
+    </main>
+  </div>
+
+  <div class="app-shell hidden">
+    <aside class="sidebar" id="sidebar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true"><span></span><span></span><span></span></div>
+        <div><strong>promptly</strong><small>workspace local</small></div>
+        <button class="icon-button sidebar-close" id="closeSidebar" aria-label="Fechar menu">×</button>
+      </div>
+
+      <button class="new-project-button" id="newProjectButton">
+        <span class="plus">＋</span> Novo projeto
+      </button>
+
+      <div class="sidebar-label">SEUS PROJETOS <span id="projectCount">0</span></div>
+      <nav class="project-list" id="projectList" aria-label="Projetos">
+        <div class="sidebar-empty">Seus projetos aparecerão aqui.</div>
+      </nav>
+
+      <div class="sidebar-bottom">
+        <div class="storage-card">
+          <div class="storage-icon">⌂</div>
+          <div class="storage-copy">
+            <strong>Armazenamento local</strong>
+            <span id="storageStatus">Salvo neste navegador</span>
+          </div>
+          <span class="status-dot" id="storageDot"></span>
+        </div>
+        <button class="folder-button" id="connectFolderButton">
+          <span>▣</span> <span id="folderButtonLabel">Conectar uma pasta</span>
+        </button>
+        <div class="sidebar-tools">
+          <button class="folder-button" id="importBackupButton"><span>↑</span> Importar</button>
+          <button class="folder-button" id="exportBackupButton"><span>↓</span> Exportar</button>
+        </div>
+        <p class="sidebar-note">Seus dados ficam no seu dispositivo. Nenhuma conta ou servidor é necessário.</p>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <button class="icon-button menu-button" id="openSidebar" aria-label="Abrir menu">☰</button>
+        <div class="breadcrumb"><button class="breadcrumb-home" id="homeButton">Projetos</button><b>/</b><strong id="breadcrumbProject">Visão geral</strong></div>
+        <div class="topbar-actions">
+          <label class="search-box">
+            <span aria-hidden="true">⌕</span>
+            <input id="searchInput" type="search" placeholder="Buscar prompts..." autocomplete="off">
+            <kbd>⌘ K</kbd>
+          </label>
+          <button class="button button-quiet" id="importButton" title="Importar backup JSON">Importar</button>
+          <button class="button button-quiet" id="exportButton" title="Exportar todos os projetos">Exportar</button>
+          <button class="button button-primary" id="newPromptButton" disabled><span>＋</span> Novo prompt</button>
+        </div>
+      </header>
+
+      <section class="content" id="content">
+        <div class="welcome-panel" id="welcomePanel">
+          <div class="welcome-orb"><span>✳</span></div>
+          <p class="eyebrow">SEU ESPAÇO DE TRABALHO</p>
+          <h1>Ideias melhores começam<br>com bons <em>prompts.</em></h1>
+          <p class="welcome-description">Crie projetos para separar seus contextos e mantenha todos os prompts organizados em um só lugar — inclusive offline.</p>
+          <button class="button button-primary button-large" id="welcomeCreateButton">＋ Criar primeiro projeto</button>
+          <div class="welcome-benefits">
+            <span><i>✓</i> Salvo no navegador</span>
+            <span><i>✓</i> Funciona offline</span>
+            <span><i>✓</i> Backup em uma pasta</span>
+          </div>
+        </div>
+
+        <div class="project-view hidden" id="projectView">
+          <div class="project-heading">
+            <div>
+              <div class="eyebrow" id="projectEyebrow">PROJETO</div>
+              <h1 id="projectTitle">Nome do projeto</h1>
+              <p id="projectDescription">Descrição do projeto</p>
+            </div>
+            <div class="project-heading-actions">
+              <button class="button button-quiet" id="editProjectButton">Editar projeto</button>
+              <button class="icon-button danger-ghost" id="deleteProjectButton" title="Excluir projeto" aria-label="Excluir projeto">⌫</button>
+            </div>
+          </div>
+
+          <div class="stats-row">
+            <div class="stat-card"><span class="stat-icon purple">✳</span><div><strong id="promptStat">0</strong><small>Prompts salvos</small></div></div>
+            <div class="stat-card"><span class="stat-icon green">◷</span><div><strong id="updatedStat">Agora</strong><small>Última atualização</small></div></div>
+            <div class="stat-card"><span class="stat-icon amber">☆</span><div><strong id="favoriteStat">0</strong><small>Favoritos</small></div></div>
+          </div>
+
+          <div class="list-toolbar">
+            <div><h2>Prompts <span id="visiblePromptCount">0</span></h2><p>Seu repertório para este projeto.</p></div>
+            <div class="filter-tabs" role="group" aria-label="Filtrar prompts">
+              <button class="filter-tab active" data-filter="all">Todos</button>
+              <button class="filter-tab" data-filter="favorites">Favoritos <span>☆</span></button>
+            </div>
+          </div>
+
+          <div class="prompt-grid" id="promptGrid"></div>
+          <div class="empty-prompts hidden" id="emptyPrompts">
+            <div class="empty-icon">✳</div>
+            <h3 id="emptyTitle">Nenhum prompt por aqui ainda</h3>
+            <p id="emptyDescription">Adicione seu primeiro prompt para começar a montar sua biblioteca.</p>
+            <button class="button button-primary" id="emptyCreateButton">＋ Adicionar prompt</button>
+          </div>
+        </div>
+
+        <div class="search-view hidden" id="searchView">
+          <div class="project-heading search-heading"><div><div class="eyebrow">BUSCA EM TODOS OS PROJETOS</div><h1>Resultados</h1><p id="searchSummary">Encontre prompts pelo título, conteúdo ou tags.</p></div></div>
+          <div class="prompt-grid" id="searchGrid"></div>
+          <div class="empty-prompts hidden" id="emptySearch"><div class="empty-icon">⌕</div><h3>Nenhum resultado encontrado</h3><p>Tente outra palavra ou expressão.</p></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div class="modal-backdrop hidden" id="projectModal">
+    <form class="modal-card" id="projectForm">
+      <div class="modal-heading"><div><p class="eyebrow">ORGANIZAÇÃO</p><h2 id="projectModalTitle">Novo projeto</h2></div><button type="button" class="icon-button modal-close" data-close="projectModal" aria-label="Fechar">×</button></div>
+      <label class="field-label" for="projectNameInput">Nome do projeto</label>
+      <input class="text-input" id="projectNameInput" name="name" maxlength="70" placeholder="Ex.: Marketing, Estudos, Produto..." required>
+      <label class="field-label" for="projectDescriptionInput">Descrição <span>(opcional)</span></label>
+      <textarea class="text-input textarea-small" id="projectDescriptionInput" name="description" maxlength="180" placeholder="Para que este projeto será usado?"></textarea>
+      <div class="modal-actions"><button type="button" class="button button-quiet" data-close="projectModal">Cancelar</button><button type="submit" class="button button-primary">Salvar projeto</button></div>
+    </form>
+  </div>
+
+  <div class="modal-backdrop hidden" id="promptModal">
+    <form class="modal-card prompt-modal-card" id="promptForm">
+      <div class="modal-heading"><div><p class="eyebrow">BIBLIOTECA DE PROMPTS</p><h2 id="promptModalTitle">Novo prompt</h2></div><button type="button" class="icon-button modal-close" data-close="promptModal" aria-label="Fechar">×</button></div>
+      <label class="field-label" for="promptTitleInput">Título</label>
+      <input class="text-input" id="promptTitleInput" name="title" maxlength="100" placeholder="Ex.: Planejador de conteúdo semanal" required>
+      <label class="field-label" for="promptDescriptionInput">Quando usar <span>(opcional)</span></label>
+      <input class="text-input" id="promptDescriptionInput" name="description" maxlength="180" placeholder="Uma frase para identificar este prompt">
+      <label class="field-label" for="promptContentInput">Prompt</label>
+      <textarea class="text-input prompt-content-input" id="promptContentInput" name="content" placeholder="Escreva ou cole seu prompt aqui..." required></textarea>
+      <label class="field-label" for="promptTagsInput">Tags <span>(separe por vírgulas)</span></label>
+      <input class="text-input" id="promptTagsInput" name="tags" placeholder="ex.: escrita, análise, ideias">
+      <div class="modal-actions"><button type="button" class="button button-quiet" data-close="promptModal">Cancelar</button><button type="submit" class="button button-primary">Salvar prompt</button></div>
+    </form>
+  </div>
+
+  <input type="file" id="importInput" accept=".json,application/json" hidden>
+  <div class="toast-container" id="toastContainer" aria-live="polite" aria-atomic="true"></div>
+  <script src="./app.js"></script>
+</body>
+</html>

@@ -1,0 +1,20 @@
+{
+  "id": "./",
+  "name": "Promptly — Workspace de Prompts",
+  "short_name": "Promptly",
+  "description": "Organize projetos e prompts localmente, mesmo sem internet.",
+  "lang": "pt-BR",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0c1220",
+  "theme_color": "#101827",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

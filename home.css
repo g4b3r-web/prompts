@@ -1,0 +1,15 @@
+/* Tela inicial simplificada */
+.home-screen{min-height:100vh;display:flex;flex-direction:column;padding:28px clamp(20px,5vw,68px);background:var(--bg)}
+.home-header{width:100%;display:flex;align-items:center;justify-content:space-between;gap:18px;padding-bottom:23px;border-bottom:1px solid #202c41}
+.home-header .brand{padding:0}
+.home-actions{display:flex;align-items:center;gap:9px}
+.home-main{width:min(100%,760px);margin:58px auto 0}
+.home-main h1{font-size:24px;letter-spacing:-.7px;margin:0 0 23px}
+.home-project-list{display:flex;flex-direction:column;border-top:1px solid #26334b}
+.home-project-item{width:100%;min-height:58px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 14px;border:0;border-bottom:1px solid #26334b;background:transparent;color:#e4eaf5;text-align:left;font-size:15px;font-weight:550;transition:background .15s,color .15s}
+.home-project-item:hover{background:#151f32;color:#c7b6ff}
+.home-project-item::after{content:"›";font-size:22px;color:#71819a;font-weight:400}
+.home-empty{color:#8291a9;font-size:13px;margin-top:24px}
+.breadcrumb-home{padding:0;border:0;background:transparent;color:#9f8be9;font-size:12px;font-weight:600}
+.breadcrumb-home:hover{color:#c5b6ff}
+@media(max-width:760px){.home-screen{padding:20px 16px}.home-header{align-items:flex-start}.home-header .brand{gap:9px}.home-header .brand strong{font-size:17px}.home-header .brand small{font-size:9px}.home-actions{gap:6px}.home-actions .button{height:35px;padding:0 9px;font-size:10px}.home-main{margin-top:38px}.home-main h1{font-size:21px}}
